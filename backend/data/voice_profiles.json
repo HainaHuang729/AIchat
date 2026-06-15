@@ -1,0 +1,31 @@
+{
+  "selected_voice": "default_zh_huayan",
+  "voices": [
+    {
+      "id": "default_zh_huayan",
+      "label": "Huayan Chinese",
+      "description": "Default local Piper Chinese voice.",
+      "engine": "piper",
+      "model_path": "backend/models/piper/voice.onnx",
+      "config_path": "backend/models/piper/voice.onnx.json",
+      "style": {
+        "warmth": 0.75,
+        "speed": "normal",
+        "tone": "neutral_warm"
+      }
+    },
+    {
+      "id": "custom_muerseus",
+      "label": "Muerseus style",
+      "description": "Authorized/custom Piper voice slot. Put model files in backend/models/piper/muerseus.",
+      "engine": "piper",
+      "model_path": "backend/models/piper/muerseus/voice.onnx",
+      "config_path": "backend/models/piper/muerseus/voice.onnx.json",
+      "style": {
+        "warmth": 0.85,
+        "speed": "slightly_slow",
+        "tone": "soft_low"
+      }
+    }
+  ]
+}
