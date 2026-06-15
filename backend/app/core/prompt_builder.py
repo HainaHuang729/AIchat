@@ -54,6 +54,7 @@ def build_companion_system_prompt(
     memory_block: str,
     relationship_block: str,
     emotion_block: str,
+    dataset_block: str = "",
     optional_phrase: str | None = None,
 ) -> str:
     phrase_line = f"- 可自然使用一次口头禅：{optional_phrase}" if optional_phrase else "- 不要强行使用口头禅。"
@@ -83,6 +84,8 @@ def build_companion_system_prompt(
 {emotion_block}
 
 {memory_block}
+
+{dataset_block}
 
 【第三层：硬边界】
 - 不脑补用户情绪，不把普通事件自动解释成心理状态、人生哲学或关系意义。

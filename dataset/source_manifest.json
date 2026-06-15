@@ -1,0 +1,32 @@
+{
+  "source_dir": "source\\muelsyse_ai_pack_v1",
+  "generated_from": "muelsyse_ai_pack_v1",
+  "files": [
+    {
+      "name": "muelsyse_character_card_v1.md",
+      "size_bytes": 52679,
+      "sha256": "e9ec58fb045465ab388435b3f4a1ba1098c06d9a498dfc20575a79057faac485"
+    },
+    {
+      "name": "muelsyse_lite_character_card.json",
+      "size_bytes": 6644,
+      "sha256": "f9520445d26b822b29a625679381ebb15c1f52e2e4d508df4c903e6dacd12342"
+    },
+    {
+      "name": "muelsyse_rag_memory_template.json",
+      "size_bytes": 2508,
+      "sha256": "d04424f7bbd32cbbdc784d0624059d3b98a2e1b5231b95e33276efc36e4e09a9"
+    },
+    {
+      "name": "muelsyse_system_prompt.txt",
+      "size_bytes": 4006,
+      "sha256": "1dffd5b54cc282d8143c99170e10fc15cbfb5df8059bd2317da52d2b08cce6be"
+    },
+    {
+      "name": "README.md",
+      "size_bytes": 458,
+      "sha256": "c5e06b4655e8fe87891e5e8b35b5ca1773651019a159fd13c543d5bf30088a03"
+    }
+  ],
+  "copyright_policy": "Generated corpus paraphrases the supplied original character pack and does not copy official long text or voice lines."
+}

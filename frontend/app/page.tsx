@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Cpu, HardDrive, MemoryStick, Send, Sparkle } from "lucide-react";
 import {
+  ApiRequestError,
   getModelCatalog,
   getStartupStatus,
   selectModel,
@@ -54,8 +55,40 @@ export default function Home() {
     return `${startup.hardware.ram_gb}GB RAM · ${gpuText}`;
   }, [startup]);
 
+  const selectedModelInfo = useMemo(
+    () => catalog?.models.find((model) => model.model === selectedModel) ?? null,
+    [catalog, selectedModel]
+  );
+
+  const modelStatus = useMemo(() => {
+    if (!catalog) {
+      return { text: "模型检测中", tone: "muted" };
+    }
+    if (!catalog.ollama_installed) {
+      return { text: "Ollama 未安装", tone: "danger" };
+    }
+    if (!catalog.ollama_running) {
+      return { text: "Ollama 未启动", tone: "danger" };
+    }
+    if (!selectedModelInfo) {
+      return { text: "模型检测中", tone: "muted" };
+    }
+    if (!selectedModelInfo.installed) {
+      return { text: "模型未下载", tone: "warning" };
+    }
+    return { text: "Ollama 运行中 · 已安装", tone: "ok" };
+  }, [catalog, selectedModelInfo]);
+
+  const canSend = Boolean(input.trim() && !isSending && selectedModel && catalog?.ollama_running && selectedModelInfo?.installed);
+
   async function handleModelChange(model: string) {
     setSelectedModel(model);
+    const picked = catalog?.models.find((item) => item.model === model);
+    if (picked && !picked.installed) {
+      setError("这个模型还没下载，先切回已安装模型。");
+    } else {
+      setError("");
+    }
     try {
       const result = await selectModel(model);
       setSelectedModel(result.selected_model);
@@ -70,6 +103,22 @@ export default function Home() {
     if (!text || isSending) {
       return;
     }
+    if (!selectedModel) {
+      setError("模型状态还没加载完。");
+      return;
+    }
+    if (!catalog?.ollama_installed) {
+      setError("Ollama 还没安装。");
+      return;
+    }
+    if (!catalog.ollama_running) {
+      setError("Ollama 没启动。");
+      return;
+    }
+    if (!selectedModelInfo?.installed) {
+      setError("当前模型还没下载，先切回 Qwen3 14B。");
+      return;
+    }
 
     setInput("");
     setError("");
@@ -77,13 +126,23 @@ export default function Home() {
     setMessages((current) => [...current, { role: "user", text }]);
 
     try {
-      const result = await sendCompanionMessage(text, selectedModel || startup?.recommendation.model);
+      const result = await sendCompanionMessage(text, selectedModel);
       window.setTimeout(() => {
         setMessages((current) => [...current, { role: "companion", text: result.reply }]);
         setIsSending(false);
       }, Math.min(result.context.humanization.initial_delay_ms, 900));
-    } catch {
-      setError("Ollama 没连上，或者当前模型还没下载。");
+    } catch (requestError) {
+      if (requestError instanceof ApiRequestError) {
+        const messageByCode: Record<string, string> = {
+          ollama_not_installed: "Ollama 还没安装。",
+          ollama_not_running: "Ollama 没启动。",
+          model_not_installed: "当前模型还没下载，先切回 Qwen3 14B。",
+          model_request_failed: requestError.message.includes("timed out") ? "模型响应超时。" : "模型请求失败。"
+        };
+        setError(requestError.code ? messageByCode[requestError.code] ?? requestError.message : requestError.message);
+      } else {
+        setError("后端没连上。");
+      }
       setIsSending(false);
     }
   }
@@ -109,11 +168,12 @@ export default function Home() {
           >
             {catalog?.models.map((model) => (
               <option key={model.model} value={model.model}>
-                {model.label}
+                {model.label}{model.model === catalog.recommended_model ? " · 推荐" : ""}{model.installed ? "" : " · 未下载"}
               </option>
             ))}
           </select>
           <span className="model-pill">{selectedModel || startup?.recommendation.model || "检测中"}</span>
+          <span className={`model-pill ${modelStatus.tone}`}>{modelStatus.text}</span>
         </div>
       </header>
 
@@ -148,7 +208,7 @@ export default function Home() {
           placeholder={error || "说点什么"}
           value={input}
         />
-        <button aria-label="发送" disabled={isSending || !input.trim()} type="submit">
+        <button aria-label="发送" disabled={!canSend} type="submit">
           <Send size={20} />
         </button>
       </form>

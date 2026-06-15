@@ -183,3 +183,24 @@ backend/models/piper
 ```
 
 如果项目路径包含中文，后端会尝试创建 `P:` 临时映射来绕开 Piper/espeak 的非 ASCII 路径问题。
+
+## Companion Dataset RAG
+
+`dataset/` 里的语料已经接入后端。每轮文字聊天会根据用户输入，从：
+
+- `dataset/world_memory.md`
+- `dataset/dialogues.jsonl`
+
+检索少量相关记忆和风格样例，注入系统 Prompt。它不会把整套语料全部塞给模型，也不会调用云端服务。
+
+调试本轮召回：
+
+```text
+GET http://127.0.0.1:8011/api/companion/retrieval?text=今天看到海边夕阳了
+```
+
+对话质量回归：
+
+```powershell
+python .\scripts\quality_regression.py
+```

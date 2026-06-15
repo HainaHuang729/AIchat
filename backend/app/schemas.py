@@ -52,7 +52,13 @@ class CompanionContextResponse(BaseModel):
     relationship: dict
     emotion: dict
     relevant_memories: list[dict]
+    dataset_context: dict = Field(default_factory=dict)
     humanization: HumanizationDirective
+
+
+class CompanionRetrievalResponse(BaseModel):
+    text: str
+    dataset_context: dict
 
 
 class EndSessionMemoryRequest(BaseModel):
@@ -94,6 +100,7 @@ class ModelCatalogResponse(BaseModel):
     recommended_model: str
     selected_model: str
     ollama_installed: bool
+    ollama_running: bool
     models: list[ModelCatalogItem]
 
 

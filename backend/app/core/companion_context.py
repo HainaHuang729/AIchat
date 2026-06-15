@@ -6,6 +6,7 @@ from app.core.memory_engine import add_turn, memory_prompt_block, retrieve_relev
 from app.core.persona_engine import load_persona, persona_prompt_block
 from app.core.prompt_builder import build_companion_system_prompt
 from app.core.relationship_engine import relationship_prompt_block, update_relationship
+from app.core.dataset_retriever import dataset_prompt_block, retrieve_dataset_context
 
 
 def build_companion_context(user_text: str) -> dict:
@@ -15,6 +16,7 @@ def build_companion_context(user_text: str) -> dict:
     emotion = update_emotion_state(user_text)
     user_mood = detect_user_mood(user_text)
     memories = retrieve_relevant_memories(user_text)
+    dataset_context = retrieve_dataset_context(user_text)
 
     emotional_weight = 0.8 if user_mood in {"tired", "sad", "stressed"} else 0.2
     phrase = choose_phrase(
@@ -29,6 +31,7 @@ def build_companion_context(user_text: str) -> dict:
         memory_block=memory_prompt_block(memories),
         relationship_block=relationship_prompt_block(relationship),
         emotion_block=emotion_prompt_block(emotion, user_mood),
+        dataset_block=dataset_prompt_block(dataset_context),
         optional_phrase=phrase,
     )
 
@@ -38,5 +41,6 @@ def build_companion_context(user_text: str) -> dict:
         "relationship": relationship,
         "emotion": emotion,
         "relevant_memories": memories,
+        "dataset_context": dataset_context,
         "humanization": humanization_directive(phrase, delay_ms),
     }

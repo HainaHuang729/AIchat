@@ -5,10 +5,12 @@ from fastapi import FastAPI
 from fastapi import File
 from fastapi import Form
 from fastapi import HTTPException
+from fastapi import Query
 from fastapi import UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.companion_context import build_companion_context
+from app.core.dataset_retriever import retrieve_dataset_context
 from app.core.hardware import detect_hardware
 from app.core.memory_engine import add_emotional_session_summary
 from app.core.model_recommender import list_switchable_model_profiles
@@ -21,6 +23,7 @@ from app.schemas import (
     CompanionChatResponse,
     CompanionContextRequest,
     CompanionContextResponse,
+    CompanionRetrievalResponse,
     EndSessionMemoryRequest,
     EndSessionMemoryResponse,
     GpuInfo,
@@ -38,7 +41,7 @@ from app.schemas import (
     VoiceStatusResponse,
 )
 from app.services.companion_chat import create_companion_reply
-from app.services.ollama import is_ollama_installed, list_installed_models, pull_model
+from app.services.ollama import is_ollama_installed, is_ollama_running, list_installed_models, pull_model
 from app.services.voice import create_voice_reply, get_voice_status
 
 app = FastAPI(title="Local Companion AI", version="0.1.0")
@@ -90,6 +93,14 @@ def create_companion_context(request: CompanionContextRequest) -> CompanionConte
     return CompanionContextResponse(**build_companion_context(request.user_text))
 
 
+@app.get("/api/companion/retrieval", response_model=CompanionRetrievalResponse)
+def companion_retrieval(text: str = Query(min_length=1, max_length=4000)) -> CompanionRetrievalResponse:
+    return CompanionRetrievalResponse(
+        text=text,
+        dataset_context=retrieve_dataset_context(text),
+    )
+
+
 @app.post("/api/companion/session/end", response_model=EndSessionMemoryResponse)
 def end_companion_session(request: EndSessionMemoryRequest) -> EndSessionMemoryResponse:
     memory = add_emotional_session_summary(
@@ -110,10 +121,29 @@ def companion_chat(request: CompanionChatRequest) -> CompanionChatResponse:
         recommended = recommend_model(hardware)["model"]
         model_name = load_model_state(recommended)["selected_model"]
 
+    if not is_ollama_installed():
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ollama_not_installed", "message": "Ollama is not installed."},
+        )
+    if not is_ollama_running():
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ollama_not_running", "message": "Ollama is not running."},
+        )
+    if model_name not in set(list_installed_models()):
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "model_not_installed", "message": f"Model is not installed: {model_name}"},
+        )
+
     try:
         result = create_companion_reply(request.user_text, model_name)
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "model_request_failed", "message": str(exc)},
+        ) from exc
 
     return CompanionChatResponse(**result)
 
@@ -139,6 +169,7 @@ def get_models() -> ModelCatalogResponse:
         recommended_model=recommended,
         selected_model=selected,
         ollama_installed=is_ollama_installed(),
+        ollama_running=is_ollama_running(),
         models=models,
     )
 

@@ -8,13 +8,32 @@ import urllib.error
 import urllib.request
 
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
+OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 
 
 def is_ollama_installed() -> bool:
     return _ollama_executable() is not None
 
 
+def is_ollama_running() -> bool:
+    try:
+        with urllib.request.urlopen(OLLAMA_TAGS_URL, timeout=3):
+            return True
+    except urllib.error.URLError:
+        return False
+
+
 def list_installed_models() -> list[str]:
+    if not is_ollama_installed():
+        return []
+    try:
+        with urllib.request.urlopen(OLLAMA_TAGS_URL, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            models = data.get("models", [])
+            return [str(item.get("name") or item.get("model")) for item in models if item.get("name") or item.get("model")]
+    except (urllib.error.URLError, json.JSONDecodeError):
+        pass
+
     executable = _ollama_executable()
     if not executable:
         return []
@@ -75,6 +94,8 @@ def chat_once(model_name: str, system_prompt: str, user_text: str) -> str:
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             data = json.loads(response.read().decode("utf-8"))
+    except TimeoutError as exc:
+        raise RuntimeError("Ollama request timed out.") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError("Ollama is not running or the model is not available.") from exc
 
