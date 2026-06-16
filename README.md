@@ -204,3 +204,15 @@ GET http://127.0.0.1:8011/api/companion/retrieval?text=今天看到海边夕阳�
 ```powershell
 python .\scripts\quality_regression.py
 ```
+
+真实接口自测：
+
+```powershell
+python .\scripts\dialogue_self_test.py --model qwen3:14b
+```
+
+这个脚本会请求本地 `/api/companion/chat`，覆盖日常观察、旅行、想念某人、项目想法、纠正反馈和低信息输入。测试前会备份 `backend/data/*.json` 状态文件，结束后恢复，避免把测试对话写进你的个人记忆。报告会写到：
+
+```text
+backend/data/tmp/dialogue_self_test_report.json
+```

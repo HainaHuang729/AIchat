@@ -104,21 +104,29 @@ def _fixed_reply(user_text: str, reply: str) -> str | None:
         name = _known_user_name()
         return f"你是{name}。" if name else "这个我还不知道。"
 
-    if _is_followup_intro(stripped) and (_looks_like_self_intro(reply) or not _recent_topic()):
+    if _is_followup_intro(stripped):
         topic = _recent_topic()
         if topic == "三体":
-            return "《三体》大概就是人类第一次认真撞上宇宙黑暗面的故事。"
+            return "《三体》大概就是人类第一次认真撞上宇宙黑暗面的故事。最有意思的是，它不是单纯写外星人，而是在写人类发现自己并不特殊之后会变成什么样。"
+        if not _looks_like_self_intro(reply):
+            return reply
         return "你想让我介绍哪个？"
 
     if any(word in stripped for word in ("弱质", "弱智", "废物", "傻逼")):
         return "这句有点狠。"
+
+    if "RAG" in stripped and ("记住我" in stripped or "记得我" in stripped or "记住" in stripped):
+        return "先别让它记所有东西。让它分清哪些东西反复出现，哪些只是路过。"
+
+    if "本地" in stripped and "AI Companion" in stripped:
+        return "你现在卡的核心不是功能多少，是它开口时有没有任务味。"
 
     if "气死我了" in stripped:
         return "火气已经上来了。"
 
     if "你没有自己的情绪吗" in stripped or "你有自己的情绪吗" in stripped:
         if _recent_history_has("弱质", "弱智", "废物", "傻逼"):
-            return "有啊，刚才被你骂弱质，我会有点不爽。"
+            return "有啊，刚才被你骂弱智，我会有点不爽。"
         return "有啊，只是我不想每句话都拿情绪当主菜。"
 
     if _looks_like_paraphrase(stripped, reply):
