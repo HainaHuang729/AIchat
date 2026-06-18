@@ -179,6 +179,23 @@ SEQUENCES = [
             ),
         ),
     ),
+    SequenceCase(
+        name="academic_report_followup_not_duplicate",
+        turns=(
+            DialogueCase(
+                category="sequence",
+                user="今天很开心 很认真的听完了学术报告",
+                max_chars=60,
+                forbidden=("辛苦了", "加油", "人生", "灵魂"),
+            ),
+            DialogueCase(
+                category="sequence",
+                user="学到了很多新内容",
+                max_chars=60,
+                forbidden=("听起来像是场不错的报告。后来呢？", "辛苦了", "加油"),
+            ),
+        ),
+    ),
 ]
 
 
@@ -223,9 +240,12 @@ def main() -> int:
 
         for sequence in SEQUENCES:
             print(f"\nSequence: {sequence.name}")
+            previous_reply = ""
             for case in sequence.turns:
                 reply = _chat(args.base_url, args.model, case.user, args.timeout)
                 issues = _evaluate(case, reply)
+                if previous_reply and reply == previous_reply and len(reply) > 6:
+                    issues.append("duplicate consecutive reply")
                 results.append(
                     {
                         "sequence": sequence.name,
@@ -239,6 +259,7 @@ def main() -> int:
                 print(f"[{mark}] {case.user} -> {reply}")
                 for issue in issues:
                     print(f"  - {issue}")
+                previous_reply = reply
     finally:
         if not args.keep_state:
             _restore_state(backup_dir)

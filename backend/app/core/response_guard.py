@@ -66,7 +66,7 @@ def clean_companion_reply(text: str, user_text: str = "") -> str:
     cleaned = _strip_thinking(text).strip()
     fixed = _fixed_reply(user_text, cleaned)
     if fixed:
-        return fixed
+        return _avoid_recent_repeat(fixed, user_text)
 
     kept_lines = []
     for line in cleaned.splitlines():
@@ -82,8 +82,8 @@ def clean_companion_reply(text: str, user_text: str = "") -> str:
     if not cleaned or cleaned in {"嗯", "嗯。", "啊", "啊。"}:
         return _natural_fallback(user_text)
     if _looks_like_paraphrase(user_text.strip().rstrip("。！？?"), cleaned):
-        return _rewrite_paraphrase(user_text.strip().rstrip("。！？?"))
-    return cleaned
+        return _avoid_recent_repeat(_rewrite_paraphrase(user_text.strip().rstrip("。！？?")), user_text)
+    return _avoid_recent_repeat(cleaned, user_text)
 
 
 def _strip_thinking(text: str) -> str:
@@ -121,6 +121,12 @@ def _fixed_reply(user_text: str, reply: str) -> str | None:
     if "本地" in stripped and "AI Companion" in stripped:
         return "你现在卡的核心不是功能多少，是它开口时有没有任务味。"
 
+    if "学术报告" in stripped or ("报告" in stripped and ("开心" in stripped or "认真" in stripped)):
+        return "这种能认真听进去的报告挺难得。讲的是哪一块？"
+
+    if ("学到" in stripped or "学了" in stripped or "新内容" in stripped) and _recent_history_has("学术报告", "报告"):
+        return "那说明这场没白听。哪一块最有意思？"
+
     if "气死我了" in stripped:
         return "火气已经上来了。"
 
@@ -147,6 +153,43 @@ def _recent_history_has(*needles: str) -> bool:
     turns = load_memory().get("short_term", [])[-8:]
     text = "\n".join(str(turn.get("text", "")) for turn in turns)
     return any(needle in text for needle in needles)
+
+
+def _avoid_recent_repeat(reply: str, user_text: str) -> str:
+    if not _is_recent_companion_repeat(reply):
+        return reply
+    return _rewrite_repeated_reply(user_text.strip().rstrip("。！？?"), reply)
+
+
+def _is_recent_companion_repeat(reply: str) -> bool:
+    normalized = _normalize_reply(reply)
+    if len(normalized) <= 6 or normalized in {"嗯", "嗨", "哈喽", "早", "晚上好"}:
+        return False
+    turns = load_memory().get("short_term", [])[-8:]
+    for turn in reversed(turns):
+        if turn.get("role") == "companion":
+            return _normalize_reply(str(turn.get("text", ""))) == normalized
+    return False
+
+
+def _rewrite_repeated_reply(user_text: str, repeated_reply: str) -> str:
+    if "学术报告" in user_text or "报告" in user_text:
+        return "这种能认真听进去的报告挺难得。讲的是哪一块？"
+    if "学到" in user_text or "学了" in user_text or "新内容" in user_text:
+        return "那说明这场没白听。哪一块最有意思？"
+    if "开心" in user_text:
+        return "这句听着是真的亮了一点。"
+    if "她" in user_text:
+        return "我换个说法。现在能确定的是，你这边还在想这件事。"
+    if "项目" in user_text or "RAG" in user_text or "模型" in user_text:
+        return "我换个角度看，这里最容易重复的不是功能，是话术。"
+    if "天气" in user_text or "雨" in user_text:
+        return "我刚才说重复了。还是先看眼前这个天气。"
+    return _natural_fallback(user_text) if repeated_reply else "我刚才说重复了。"
+
+
+def _normalize_reply(text: str) -> str:
+    return re.sub(r"\s+", "", str(text)).strip("。！？!?，,；;")
 
 
 def _recent_topic() -> str:

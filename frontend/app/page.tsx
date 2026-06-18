@@ -23,7 +23,7 @@ export default function Home() {
   const [catalog, setCatalog] = useState<ModelCatalogResponse | null>(null);
   const [selectedModel, setSelectedModel] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: "companion", text: "来了。" }
+    { role: "companion", text: "在。" }
   ]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
